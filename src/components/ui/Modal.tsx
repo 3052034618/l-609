@@ -130,7 +130,7 @@ export function Modal({
   );
 }
 
-interface ConfirmModalProps extends Omit<ModalProps, "children" | "footer"> {
+interface ConfirmModalProps extends Omit<ModalProps, "footer"> {
   confirmText?: string;
   cancelText?: string;
   onConfirm: () => void;
@@ -144,6 +144,7 @@ export function ConfirmModal({
   onConfirm,
   confirmVariant = "primary",
   isLoading = false,
+  children,
   ...props
 }: ConfirmModalProps) {
   return (
@@ -164,7 +165,7 @@ export function ConfirmModal({
         </div>
       }
     >
-      {props.children}
+      {children}
     </Modal>
   );
 }

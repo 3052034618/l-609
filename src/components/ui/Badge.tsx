@@ -89,33 +89,42 @@ interface StatusBadgeProps extends BadgeProps {
   status: "available" | "occupied" | "maintenance" | "reserved" | "cleaning";
 }
 
+type StatusConfig = {
+  label: string;
+  variant: BadgeVariant;
+  dot: boolean;
+  pulse: boolean;
+};
+
 export function StatusBadge({ status, ...props }: StatusBadgeProps) {
-  const statusConfig = {
+  const statusConfig: Record<StatusBadgeProps["status"], StatusConfig> = {
     available: {
       label: "空闲",
-      variant: "success" as BadgeVariant,
+      variant: "success",
       dot: true,
       pulse: true,
     },
     occupied: {
       label: "已入住",
-      variant: "danger" as BadgeVariant,
+      variant: "danger",
       dot: true,
+      pulse: false,
     },
     maintenance: {
       label: "维护中",
-      variant: "warning" as BadgeVariant,
+      variant: "warning",
       dot: true,
       pulse: true,
     },
     reserved: {
       label: "已预订",
-      variant: "info" as BadgeVariant,
+      variant: "info",
       dot: true,
+      pulse: false,
     },
     cleaning: {
       label: "清洁中",
-      variant: "gold" as BadgeVariant,
+      variant: "gold",
       dot: true,
       pulse: true,
     },

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Sidebar, UserRole } from "./Sidebar";
+import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { cn } from "@/lib/utils";
+import type { UserRole } from "@/types";
 
 interface AppLayoutProps {
   children: React.ReactNode;

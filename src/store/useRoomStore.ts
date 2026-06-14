@@ -56,7 +56,7 @@ export const useRoomStore = create<RoomState>((set, get) => ({
   fetchRooms: async () => {
     set({ isLoading: true, error: null });
     try {
-      const rooms = mockService.getRoomsList();
+      const rooms = mockService.getRooms() as Room[];
       set({ rooms, isLoading: false });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '获取房间列表失败';
@@ -67,7 +67,7 @@ export const useRoomStore = create<RoomState>((set, get) => ({
   fetchRoomTypes: async () => {
     set({ isLoading: true, error: null });
     try {
-      const roomTypes = await mockService.getRoomTypes();
+      const roomTypes = mockService.getRoomTypes();
       set({ roomTypes, isLoading: false });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '获取房型列表失败';
@@ -78,7 +78,7 @@ export const useRoomStore = create<RoomState>((set, get) => ({
   fetchRoomsByType: async (roomTypeId: string) => {
     set({ isLoading: true, error: null });
     try {
-      const rooms = await mockService.getRoomsByType(roomTypeId);
+      const rooms = mockService.getRooms(undefined, roomTypeId) as Room[];
       set({ rooms, isLoading: false });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '获取房间列表失败';
@@ -121,7 +121,8 @@ export const useRoomStore = create<RoomState>((set, get) => ({
   updateRoomStatus: async (roomId: string, status: RoomStatus) => {
     set({ isLoading: true, error: null });
     try {
-      const room = await mockService.updateRoomStatus(roomId, status);
+      const room = mockService.updateRoom(roomId, { status });
+      if (!room) throw new Error('房间不存在');
       set(state => ({
         rooms: state.rooms.map(r => r.id === roomId ? room : r),
         isLoading: false,
@@ -135,12 +136,10 @@ export const useRoomStore = create<RoomState>((set, get) => ({
         reserved: { title: '房间已预订', message: `房间 ${room.roomNumber} 已标记为已预订` },
       };
 
-      const now = new Date().toISOString();
       notificationService.notify({
         type: status === 'maintenance' ? 'warning' : 'info',
         title: statusMessages[status].title,
         message: statusMessages[status].message,
-        updatedAt: now,
       });
 
       return room;

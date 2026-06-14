@@ -7,6 +7,7 @@ import type {
   WorkOrder,
   ScheduleChangeRequest,
   Order,
+  Room,
 } from '../types';
 import { mockService } from '../mock/mock.service';
 
@@ -251,7 +252,7 @@ export class BookingService {
     const nights = Math.ceil(durationMs / (1000 * 60 * 60 * 24));
 
     if (resourceType === 'room') {
-      const rooms = mockService.getRoomsList();
+      const rooms = mockService.getRooms() as Room[];
       const room = rooms.find(r => r.id === resourceId);
       if (!room) throw new Error('房间不存在');
 

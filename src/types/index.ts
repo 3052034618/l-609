@@ -79,11 +79,13 @@ export interface ScheduleChangeRequest extends BaseEntity {
   staffId: string;
   staffName: string;
   originalScheduleId: string;
+  originalShiftType?: string;
   targetDate: string;
   targetShiftType: string;
   reason: string;
   status: 'pending' | 'approved' | 'rejected';
   approvedBy?: string;
+  processedBy?: string;
   approvedAt?: string;
 }
 

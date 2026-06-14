@@ -282,7 +282,7 @@ export class TimerService {
           
           if (elapsed >= KITCHEN_ORDER_TIMEOUT) {
             const timerId = `kitchen_order_${order.id}`;
-            if (!this.activeTimers.has(timerId) && order.status !== 'escalated') {
+            if (!this.activeTimers.has(timerId) && (order.status as string) !== 'escalated') {
               await this.handleKitchenOrderTimeout(order.id);
             }
           }

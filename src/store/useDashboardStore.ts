@@ -101,15 +101,20 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
   },
 
   fetchAllData: async () => {
+    const { isLoading } = get();
+    if (isLoading) return;
     set({ isLoading: true, error: null });
     try {
+      const { timeRange } = get().filters;
+      const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 90;
       const [kpi, trend, realtime] = await Promise.all([
         mockService.getKPIData(),
-        get().fetchTrendData(),
+        mockService.getTrendData(days),
         mockService.getRealtimeStatus(),
       ]);
       set({
         kpiData: kpi,
+        trendData: trend,
         realtimeStatus: realtime,
         lastUpdated: new Date(),
         isLoading: false,

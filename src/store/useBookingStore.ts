@@ -34,6 +34,7 @@ interface BookingState {
   error: string | null;
   lockCountdowns: Record<string, number>;
   countdownInterval: NodeJS.Timeout | null;
+  syncInterval: NodeJS.Timeout | null;
 
   fetchBookings: (userId?: string, resourceType?: ResourceType) => Promise<void>;
   fetchMeetingRooms: () => Promise<void>;
@@ -42,6 +43,7 @@ interface BookingState {
   fetchUserViolation: (userId: string) => Promise<void>;
   fetchWorkOrders: () => Promise<void>;
   fetchScheduleRequests: () => Promise<void>;
+  syncBookings: () => Promise<void>;
   
   createBooking: (bookingData: Omit<Booking, 'id' | 'createdAt' | 'updatedAt' | 'status' | 'lockedUntil'>) => Promise<Booking>;
   confirmBooking: (bookingId: string) => Promise<Booking>;
@@ -67,6 +69,8 @@ interface BookingState {
   stopLockCountdown: (bookingId: string) => void;
   startAllCountdowns: () => void;
   stopAllCountdowns: () => void;
+  startSync: () => void;
+  stopSync: () => void;
   
   clearError: () => void;
 }
@@ -84,6 +88,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   error: null,
   lockCountdowns: {},
   countdownInterval: null,
+  syncInterval: null,
 
   fetchBookings: async (userId?: string, resourceType?: ResourceType) => {
     set({ isLoading: true, error: null });
@@ -159,6 +164,43 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '获取调班申请列表失败';
       set({ error: errorMessage, isLoading: false });
+    }
+  },
+
+  syncBookings: async () => {
+    try {
+      const latestBookings = await bookingService.getBookings();
+      const currentBookings = get().bookings;
+      
+      const hasChanges = 
+        latestBookings.length !== currentBookings.length ||
+        latestBookings.some(latest => {
+          const current = currentBookings.find(b => b.id === latest.id);
+          return !current || current.status !== latest.status || current.updatedAt !== latest.updatedAt;
+        });
+      
+      if (hasChanges) {
+        set({ bookings: latestBookings });
+        
+        const now = new Date();
+        latestBookings.forEach(booking => {
+          if (booking.status === 'locked' && booking.lockedUntil) {
+            const remaining = new Date(booking.lockedUntil).getTime() - now.getTime();
+            if (remaining <= 0) {
+              get().stopLockCountdown(booking.id);
+            } else if (!get().lockCountdowns[booking.id]) {
+              set(state => ({
+                lockCountdowns: {
+                  ...state.lockCountdowns,
+                  [booking.id]: remaining,
+                },
+              }));
+            }
+          }
+        });
+      }
+    } catch (error) {
+      console.error('同步预订状态失败:', error);
     }
   },
 
@@ -358,13 +400,20 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       const interval = setInterval(() => {
         set(state => {
           const newCountdowns: Record<string, number> = {};
+          const expiredIds: string[] = [];
           for (const [id, remaining] of Object.entries(state.lockCountdowns)) {
             const newRemaining = remaining - 1000;
             if (newRemaining > 0) {
               newCountdowns[id] = newRemaining;
             } else {
+              expiredIds.push(id);
               delete newCountdowns[id];
             }
+          }
+          if (expiredIds.length > 0) {
+            queueMicrotask(() => {
+              get().syncBookings();
+            });
           }
           return { lockCountdowns: newCountdowns };
         });
@@ -408,13 +457,20 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       const interval = setInterval(() => {
         set(state => {
           const newCountdowns: Record<string, number> = {};
+          const expiredIds: string[] = [];
           for (const [id, remaining] of Object.entries(state.lockCountdowns)) {
             const newRemaining = remaining - 1000;
             if (newRemaining > 0) {
               newCountdowns[id] = newRemaining;
             } else {
+              expiredIds.push(id);
               delete newCountdowns[id];
             }
+          }
+          if (expiredIds.length > 0) {
+            queueMicrotask(() => {
+              get().syncBookings();
+            });
           }
           return { lockCountdowns: newCountdowns };
         });
@@ -427,6 +483,22 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     if (get().countdownInterval) {
       clearInterval(get().countdownInterval!);
       set({ countdownInterval: null, lockCountdowns: {} });
+    }
+  },
+
+  startSync: () => {
+    if (get().syncInterval) return;
+    get().syncBookings();
+    const interval = setInterval(() => {
+      get().syncBookings();
+    }, 2000);
+    set({ syncInterval: interval });
+  },
+
+  stopSync: () => {
+    if (get().syncInterval) {
+      clearInterval(get().syncInterval!);
+      set({ syncInterval: null });
     }
   },
 

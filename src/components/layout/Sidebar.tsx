@@ -17,6 +17,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Building2,
+  Building,
+  Heart,
+  ClipboardList,
+  Wrench,
+  Zap,
+  ChefHat,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types";
@@ -42,15 +48,57 @@ const menuItems: MenuItem[] = [
     roles: ["admin", "manager", "reception", "staff"],
   },
   {
-    icon: Users,
-    label: "宾客管理",
-    path: "/guests",
-    roles: ["admin", "manager", "reception"],
+    icon: Building,
+    label: "会议宴会厅",
+    path: "/meetings",
+    roles: ["admin", "manager", "reception", "staff", "guest"],
+  },
+  {
+    icon: Heart,
+    label: "康体设施",
+    path: "/wellness",
+    roles: ["admin", "manager", "staff", "guest"],
+  },
+  {
+    icon: Utensils,
+    label: "餐饮服务",
+    path: "/dining",
+    roles: ["admin", "manager", "staff", "waiter", "guest"],
+  },
+  {
+    icon: ChefHat,
+    label: "厨房订单",
+    path: "/dining/kitchen",
+    roles: ["admin", "manager", "staff", "waiter"],
+  },
+  {
+    icon: ClipboardList,
+    label: "订单中心",
+    path: "/orders",
+    roles: ["admin", "manager", "reception", "staff"],
   },
   {
     icon: Calendar,
-    label: "预订管理",
-    path: "/bookings",
+    label: "员工排班",
+    path: "/staff/schedule",
+    roles: ["admin", "manager", "supervisor"],
+  },
+  {
+    icon: Wrench,
+    label: "设备工单",
+    path: "/equipment",
+    roles: ["admin", "manager", "staff"],
+  },
+  {
+    icon: Zap,
+    label: "能耗监控",
+    path: "/energy",
+    roles: ["admin", "manager"],
+  },
+  {
+    icon: Users,
+    label: "宾客管理",
+    path: "/guests",
     roles: ["admin", "manager", "reception"],
   },
   {
@@ -64,12 +112,6 @@ const menuItems: MenuItem[] = [
     label: "数据报表",
     path: "/reports",
     roles: ["admin", "manager"],
-  },
-  {
-    icon: Utensils,
-    label: "餐饮服务",
-    path: "/restaurant",
-    roles: ["admin", "manager", "staff"],
   },
   {
     icon: Car,

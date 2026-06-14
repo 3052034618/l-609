@@ -241,12 +241,17 @@ class MockService {
     return this.data.users.find(u => u.id === userId);
   }
 
-  getUsers(role?: string, page: number = 1, pageSize: number = 10): PageResult<User> {
+  getUsers(role?: string): User[];
+  getUsers(role?: string, page?: number, pageSize?: number): PageResult<User>;
+  getUsers(role?: string, page?: number, pageSize?: number): PageResult<User> | User[] {
     let users = this.data.users;
     if (role) {
       users = users.filter(u => u.role === role);
     }
-    return this.paginate(users, page, pageSize);
+    if (page !== undefined && pageSize !== undefined) {
+      return this.paginate(users, page, pageSize);
+    }
+    return users;
   }
 
   getUserById(id: string): User | undefined {
@@ -604,7 +609,7 @@ class MockService {
 
   getRooms(status?: string, roomTypeId?: string): Room[];
   getRooms(status?: string, roomTypeId?: string, page?: number, pageSize?: number): PageResult<Room>;
-  getRooms(status?: string, roomTypeId?: string, page: number = 1, pageSize: number = 20): PageResult<Room> | Room[] {
+  getRooms(status?: string, roomTypeId?: string, page?: number, pageSize?: number): PageResult<Room> | Room[] {
     let rooms = this.data.rooms;
     if (status) {
       rooms = rooms.filter(r => r.status === status);
@@ -612,10 +617,10 @@ class MockService {
     if (roomTypeId) {
       rooms = rooms.filter(r => r.roomTypeId === roomTypeId);
     }
-    if (page === undefined || pageSize === undefined) {
-      return rooms;
+    if (page !== undefined && pageSize !== undefined) {
+      return this.paginate(rooms, page, pageSize);
     }
-    return this.paginate(rooms, page, pageSize);
+    return rooms;
   }
 
   getRoomById(id: string): Room | undefined {
@@ -654,7 +659,7 @@ class MockService {
 
   getBookings(status?: string, userId?: string): Booking[];
   getBookings(status?: string, userId?: string, page?: number, pageSize?: number): PageResult<Booking>;
-  getBookings(status?: string, userId?: string, page: number = 1, pageSize: number = 20): PageResult<Booking> | Booking[] {
+  getBookings(status?: string, userId?: string, page?: number, pageSize?: number): PageResult<Booking> | Booking[] {
     let bookings = this.data.bookings;
     if (status) {
       bookings = bookings.filter(b => b.status === status);
@@ -665,10 +670,10 @@ class MockService {
     const sortedBookings = bookings.sort((a, b) => 
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-    if (page === undefined || pageSize === undefined) {
-      return sortedBookings;
+    if (page !== undefined && pageSize !== undefined) {
+      return this.paginate(sortedBookings, page, pageSize);
     }
-    return this.paginate(sortedBookings, page, pageSize);
+    return sortedBookings;
   }
 
   getBookingById(id: string): Booking | undefined {
@@ -736,15 +741,15 @@ class MockService {
 
   getMenuItems(categoryId?: string): MenuItem[];
   getMenuItems(categoryId?: string, page?: number, pageSize?: number): PageResult<MenuItem>;
-  getMenuItems(categoryId?: string, page: number = 1, pageSize: number = 50): PageResult<MenuItem> | MenuItem[] {
+  getMenuItems(categoryId?: string, page?: number, pageSize?: number): PageResult<MenuItem> | MenuItem[] {
     let items = this.data.menuItems;
     if (categoryId) {
       items = items.filter(m => m.categoryId === categoryId);
     }
-    if (page === undefined || pageSize === undefined) {
-      return items;
+    if (page !== undefined && pageSize !== undefined) {
+      return this.paginate(items, page, pageSize);
     }
-    return this.paginate(items, page, pageSize);
+    return items;
   }
 
   getMenuItemById(id: string): MenuItem | undefined {
@@ -753,7 +758,7 @@ class MockService {
 
   getOrders(status?: string, type?: string): Order[];
   getOrders(status?: string, type?: string, page?: number, pageSize?: number): PageResult<Order>;
-  getOrders(status?: string, type?: string, page: number = 1, pageSize: number = 20): PageResult<Order> | Order[] {
+  getOrders(status?: string, type?: string, page?: number, pageSize?: number): PageResult<Order> | Order[] {
     let orders = this.data.orders;
     if (status) {
       orders = orders.filter(o => o.status === status);
@@ -764,10 +769,10 @@ class MockService {
     const sortedOrders = orders.sort((a, b) => 
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-    if (page === undefined || pageSize === undefined) {
-      return sortedOrders;
+    if (page !== undefined && pageSize !== undefined) {
+      return this.paginate(sortedOrders, page, pageSize);
     }
-    return this.paginate(sortedOrders, page, pageSize);
+    return sortedOrders;
   }
 
   getOrderById(id: string): Order | undefined {
@@ -800,12 +805,17 @@ class MockService {
     return this.data.meetingRooms;
   }
 
-  getMeetingBookings(roomId?: string, page: number = 1, pageSize: number = 20): PageResult<MeetingBooking> {
+  getMeetingBookings(roomId?: string): MeetingBooking[];
+  getMeetingBookings(roomId?: string, page?: number, pageSize?: number): PageResult<MeetingBooking>;
+  getMeetingBookings(roomId?: string, page?: number, pageSize?: number): PageResult<MeetingBooking> | MeetingBooking[] {
     let bookings = this.data.meetingBookings;
     if (roomId) {
       bookings = bookings.filter(b => b.meetingRoomId === roomId);
     }
-    return this.paginate(bookings, page, pageSize);
+    if (page !== undefined && pageSize !== undefined) {
+      return this.paginate(bookings, page, pageSize);
+    }
+    return bookings;
   }
 
   createMeetingBooking(booking: Omit<MeetingBooking, 'id' | 'createdAt' | 'updatedAt'>): MeetingBooking {
@@ -825,12 +835,17 @@ class MockService {
     return this.data.wellnessFacilities;
   }
 
-  getWellnessBookings(facilityId?: string, page: number = 1, pageSize: number = 20): PageResult<WellnessBooking> {
+  getWellnessBookings(facilityId?: string): WellnessBooking[];
+  getWellnessBookings(facilityId?: string, page?: number, pageSize?: number): PageResult<WellnessBooking>;
+  getWellnessBookings(facilityId?: string, page?: number, pageSize?: number): PageResult<WellnessBooking> | WellnessBooking[] {
     let bookings = this.data.wellnessBookings;
     if (facilityId) {
       bookings = bookings.filter(b => b.facilityId === facilityId);
     }
-    return this.paginate(bookings, page, pageSize);
+    if (page !== undefined && pageSize !== undefined) {
+      return this.paginate(bookings, page, pageSize);
+    }
+    return bookings;
   }
 
   createWellnessBooking(booking: Omit<WellnessBooking, 'id' | 'createdAt' | 'updatedAt'>): WellnessBooking {
@@ -846,12 +861,17 @@ class MockService {
     return newBooking;
   }
 
-  getStaff(position?: string, page: number = 1, pageSize: number = 20): PageResult<Staff> {
+  getStaff(position?: string): Staff[];
+  getStaff(position?: string, page?: number, pageSize?: number): PageResult<Staff>;
+  getStaff(position?: string, page?: number, pageSize?: number): PageResult<Staff> | Staff[] {
     let staff = this.data.staff;
     if (position) {
       staff = staff.filter(s => s.position === position);
     }
-    return this.paginate(staff, page, pageSize);
+    if (page !== undefined && pageSize !== undefined) {
+      return this.paginate(staff, page, pageSize);
+    }
+    return staff;
   }
 
   getStaffById(id: string): Staff | undefined {
@@ -882,22 +902,33 @@ class MockService {
     return this.data.equipmentCategories;
   }
 
-  getEquipment(categoryId?: string, page: number = 1, pageSize: number = 20): PageResult<Equipment> {
+  getEquipment(categoryId?: string): Equipment[];
+  getEquipment(categoryId?: string, page?: number, pageSize?: number): PageResult<Equipment>;
+  getEquipment(categoryId?: string, page?: number, pageSize?: number): PageResult<Equipment> | Equipment[] {
     let equipment = this.data.equipment;
     if (categoryId) {
       equipment = equipment.filter(e => e.categoryId === categoryId);
     }
-    return this.paginate(equipment, page, pageSize);
+    if (page !== undefined && pageSize !== undefined) {
+      return this.paginate(equipment, page, pageSize);
+    }
+    return equipment;
   }
 
-  getWorkOrders(status?: string, page: number = 1, pageSize: number = 20): PageResult<WorkOrder> {
+  getWorkOrders(status?: string): WorkOrder[];
+  getWorkOrders(status?: string, page?: number, pageSize?: number): PageResult<WorkOrder>;
+  getWorkOrders(status?: string, page?: number, pageSize?: number): PageResult<WorkOrder> | WorkOrder[] {
     let workOrders = this.data.workOrders;
     if (status) {
       workOrders = workOrders.filter(w => w.status === status);
     }
-    return this.paginate(workOrders.sort((a, b) => 
+    const sorted = workOrders.sort((a, b) => 
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    ), page, pageSize);
+    );
+    if (page !== undefined && pageSize !== undefined) {
+      return this.paginate(sorted, page, pageSize);
+    }
+    return sorted;
   }
 
   createWorkOrder(workOrder: Omit<WorkOrder, 'id' | 'createdAt' | 'updatedAt'>): WorkOrder {
@@ -946,14 +977,16 @@ class MockService {
     );
   }
 
-  getEnergyRecords(page: number = 1, pageSize: number = 30): PageResult<EnergyRecord> {
-    return this.paginate(
-      [...this.data.energyRecords].sort((a, b) => 
-        new Date(b.date).getTime() - new Date(a.date).getTime()
-      ), 
-      page, 
-      pageSize
+  getEnergyRecords(): EnergyRecord[];
+  getEnergyRecords(page: number, pageSize: number): PageResult<EnergyRecord>;
+  getEnergyRecords(page?: number, pageSize?: number): PageResult<EnergyRecord> | EnergyRecord[] {
+    const sorted = [...this.data.energyRecords].sort((a, b) => 
+      new Date(b.date).getTime() - new Date(a.date).getTime()
     );
+    if (page !== undefined && pageSize !== undefined) {
+      return this.paginate(sorted, page, pageSize);
+    }
+    return sorted;
   }
 
   getEnergyOverview() {
