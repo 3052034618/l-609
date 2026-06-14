@@ -135,15 +135,20 @@ export const useDiningStore = create<DiningState>((set, get) => ({
         throw new Error('请选择至少一个菜品');
       }
 
-      const totalAmount = selectedMenuItems.reduce(
+      const subtotal = selectedMenuItems.reduce(
         (sum, item) => sum + item.unitPrice * item.quantity,
         0
       );
+      const serviceChargeRate = 0.1;
+      const calculatedServiceCharge = Math.round(subtotal * serviceChargeRate);
+      const calculatedTotalAmount = subtotal + calculatedServiceCharge + (orderData.tax || 0) - (orderData.discount || 0);
 
       const order = await mockService.createOrder({
         ...orderData,
         items: selectedMenuItems,
-        totalAmount,
+        subtotal,
+        serviceCharge: orderData.serviceCharge !== undefined ? orderData.serviceCharge : calculatedServiceCharge,
+        totalAmount: orderData.totalAmount !== undefined ? orderData.totalAmount : calculatedTotalAmount,
         status: 'pending',
       });
 
@@ -267,7 +272,9 @@ export const useDiningStore = create<DiningState>((set, get) => ({
     }
     set(state => ({
       selectedMenuItems: state.selectedMenuItems.map(item =>
-        item.menuItemId === menuItemId ? { ...item, quantity } : item
+        item.menuItemId === menuItemId
+          ? { ...item, quantity, subtotal: quantity * item.unitPrice }
+          : item
       ),
     }));
   },

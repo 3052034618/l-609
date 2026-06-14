@@ -40,6 +40,7 @@ const statusConfig: Record<BookingStatus, { label: string; variant: 'default' | 
   'checked-out': { label: '已完成', variant: 'default' },
   completed: { label: '已完成', variant: 'default' },
   cancelled: { label: '已取消', variant: 'danger' },
+  expired: { label: '已释放', variant: 'default' },
   'no-show': { label: '未到店', variant: 'danger' },
   no_show: { label: '未到店', variant: 'danger' },
   locked: { label: '锁定中', variant: 'gold' },
@@ -71,8 +72,7 @@ export default function Meetings() {
 
   const loadData = () => {
     setMeetingRooms(mockService.getMeetingRooms());
-    const bookingsResult = mockService.getMeetingBookings(undefined, 1, 100);
-    setBookings(bookingsResult.items);
+    setBookings(mockService.getMeetingBookings());
   };
 
   const timeSlots: string[] = [];
@@ -180,18 +180,14 @@ export default function Meetings() {
   };
 
   const handleCancelBooking = (bookingId: string) => {
-    const result = mockService.getMeetingBookings(undefined, 1, 100);
-    const updated = result.items.map(b =>
-      b.id === bookingId ? { ...b, status: 'cancelled' as BookingStatus } : b
-    );
+    mockService.updateMeetingBookingStatus(bookingId, 'cancelled');
+    const updated = mockService.getMeetingBookings();
     setBookings(updated);
   };
 
   const handleCheckout = (bookingId: string) => {
-    const result = mockService.getMeetingBookings(undefined, 1, 100);
-    const updated = result.items.map(b =>
-      b.id === bookingId ? { ...b, status: 'completed' as BookingStatus } : b
-    );
+    mockService.updateMeetingBookingStatus(bookingId, 'completed');
+    const updated = mockService.getMeetingBookings();
     setBookings(updated);
   };
 

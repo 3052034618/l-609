@@ -55,6 +55,7 @@ const statusConfig: Record<BookingStatus, { label: string; variant: 'default' | 
   'checked-out': { label: '已完成', variant: 'default' },
   completed: { label: '已完成', variant: 'default' },
   cancelled: { label: '已取消', variant: 'danger' },
+  expired: { label: '已释放', variant: 'default' },
   'no-show': { label: '未到店', variant: 'danger' },
   no_show: { label: '未到店(No-Show)', variant: 'danger' },
   locked: { label: '锁定中', variant: 'gold' },
@@ -108,8 +109,7 @@ export default function Wellness() {
 
   const loadData = async () => {
     setFacilities(mockService.getWellnessFacilities());
-    const result = mockService.getWellnessBookings(undefined, 1, 100);
-    setBookings(result.items);
+    setBookings(mockService.getWellnessBookings());
     await fetchWellnessFacilities();
   };
 
@@ -220,20 +220,14 @@ export default function Wellness() {
   };
 
   const handleCancelBooking = (bookingId: string) => {
-    const result = mockService.getWellnessBookings(undefined, 1, 100);
-    const updated = result.items.map(b =>
-      b.id === bookingId ? { ...b, status: 'cancelled' as BookingStatus } : b
-    );
-    setBookings(updated);
+    mockService.updateWellnessBookingStatus(bookingId, 'cancelled');
+    setBookings(mockService.getWellnessBookings());
   };
 
   const handleMarkNoShow = async (booking: WellnessBooking) => {
     try {
-      const result = mockService.getWellnessBookings(undefined, 1, 100);
-      const updated = result.items.map(b =>
-        b.id === booking.id ? { ...b, status: 'no_show' as BookingStatus } : b
-      );
-      setBookings(updated);
+      mockService.updateWellnessBookingStatus(booking.id, 'no_show');
+      setBookings(mockService.getWellnessBookings());
       await mockService.addNoShow(booking.userId);
       await checkUserFrozenStatus();
     } catch {

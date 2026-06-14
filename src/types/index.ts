@@ -4,7 +4,7 @@ export type ResourceType = 'room' | 'meeting' | 'wellness';
 
 export type TimerType = 'booking_lock' | 'kitchen_order' | 'work_order' | 'schedule_approval';
 
-export type BookingStatus = 'pending' | 'confirmed' | 'checked-in' | 'checked-out' | 'cancelled' | 'no-show' | 'locked' | 'completed' | 'no_show';
+export type BookingStatus = 'pending' | 'confirmed' | 'checked-in' | 'checked-out' | 'cancelled' | 'no-show' | 'locked' | 'completed' | 'no_show' | 'expired';
 
 export type OrderStatus = 'pending' | 'preparing' | 'served' | 'completed' | 'cancelled' | 'escalated' | 'ready';
 
@@ -150,6 +150,7 @@ export interface DashboardFilters {
     end: Date;
   };
   timeRange: '7d' | '30d' | '90d';
+  granularity?: 'day' | 'week' | 'month';
 }
 
 export interface MonthlyReportData {

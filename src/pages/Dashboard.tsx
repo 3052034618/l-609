@@ -18,7 +18,6 @@ import {
   Users2,
   Filter,
 } from "lucide-react";
-import { AppLayout } from "@/components/layout/AppLayout";
 import { StatCard } from "@/components/ui/StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -98,80 +97,91 @@ export default function Dashboard() {
   const [pendingItems, setPendingItems] = useState<PendingItem[]>([]);
   const [roomStatusMap, setRoomStatusMap] = useState<Record<number, Room[]>>({});
 
-  useEffect(() => {
-    useDashboardStore.getState().fetchAllData();
-  }, []);
+  const fetchAdditionalData = async () => {
+    const workOrdersResult = mockService.getWorkOrders(undefined, 1, 100);
+    const workOrders = workOrdersResult.items || [];
 
-  useEffect(() => {
-    const fetchAdditionalData = async () => {
-      const workOrdersResult = mockService.getWorkOrders(undefined, 1, 100);
-      const workOrders = workOrdersResult.items || [];
+    const alerts: EquipmentAlert[] = workOrders
+      .filter((w) => w.status !== "completed" && w.status !== "cancelled")
+      .slice(0, 8)
+      .map((w) => ({
+        id: w.id,
+        name: w.equipmentName || "未知设备",
+        location: w.location,
+        priority: w.priority as EquipmentAlert["priority"],
+        description: w.description,
+        time: dayjs(w.reportedAt).format("MM-DD HH:mm"),
+      }));
+    setEquipmentAlerts(alerts);
 
-      const alerts: EquipmentAlert[] = workOrders
-        .filter((w) => w.status !== "completed" && w.status !== "cancelled")
-        .slice(0, 8)
-        .map((w) => ({
-          id: w.id,
-          name: w.equipmentName || "未知设备",
-          location: w.location,
-          priority: w.priority as EquipmentAlert["priority"],
-          description: w.description,
-          time: dayjs(w.reportedAt).format("MM-DD HH:mm"),
-        }));
-      setEquipmentAlerts(alerts);
-
-      const pendingWorkOrders = workOrders
-        .filter((w) => w.status !== "completed" && w.status !== "cancelled")
-        .slice(0, 3)
-        .map((w) => ({
-          id: `wo-${w.id}`,
-          type: "workorder" as const,
-          title: `工单 #${w.workOrderNumber}`,
-          description: w.equipmentName ? `${w.equipmentName} - ${w.description}` : w.description,
-          priority: w.priority as PendingItem["priority"],
-          time: dayjs(w.reportedAt).format("MM-DD HH:mm"),
-        }));
-
-      const ordersResult = mockService.getOrders(undefined, undefined, 1, 50);
-      const orders = ordersResult.items || [];
-      const pendingOrders = orders
-        .filter((o) => o.status === "pending" || o.status === "preparing")
-        .slice(0, 3)
-        .map((o) => ({
-          id: `order-${o.id}`,
-          type: "order" as const,
-          title: `订单 #${o.orderNumber}`,
-          description: o.tableNumber ? `桌号 ${o.tableNumber} - ${o.items.length}道菜品` : `${o.items.length}道菜品`,
-          priority: (o.status === "pending" ? "high" : "medium") as PendingItem["priority"],
-          time: dayjs(o.placedAt).format("MM-DD HH:mm"),
-        }));
-
-      const scheduleRequests = await mockService.getScheduleRequests("pending");
-      const pendingSchedules = scheduleRequests.slice(0, 3).map((s) => ({
-        id: `sched-${s.id}`,
-        type: "schedule" as const,
-        title: `调班申请 - ${s.staffName}`,
-        description: `${s.targetDate} 调至 ${s.targetShiftType === "morning" ? "早班" : s.targetShiftType === "afternoon" ? "中班" : "晚班"}`,
-        priority: "medium" as const,
-        time: dayjs(s.createdAt).format("MM-DD HH:mm"),
+    const pendingWorkOrders = workOrders
+      .filter((w) => w.status !== "completed" && w.status !== "cancelled")
+      .slice(0, 3)
+      .map((w) => ({
+        id: `wo-${w.id}`,
+        type: "workorder" as const,
+        title: `工单 #${w.workOrderNumber}`,
+        description: w.equipmentName ? `${w.equipmentName} - ${w.description}` : w.description,
+        priority: w.priority as PendingItem["priority"],
+        time: dayjs(w.reportedAt).format("MM-DD HH:mm"),
       }));
 
-      setPendingItems([...pendingWorkOrders, ...pendingOrders, ...pendingSchedules]);
+    const ordersResult = mockService.getOrders(undefined, undefined, 1, 50);
+    const orders = ordersResult.items || [];
+    const pendingOrders = orders
+      .filter((o) => o.status === "pending" || o.status === "preparing")
+      .slice(0, 3)
+      .map((o) => ({
+        id: `order-${o.id}`,
+        type: "order" as const,
+        title: `订单 #${o.orderNumber}`,
+        description: o.tableNumber ? `桌号 ${o.tableNumber} - ${o.items.length}道菜品` : `${o.items.length}道菜品`,
+        priority: (o.status === "pending" ? "high" : "medium") as PendingItem["priority"],
+        time: dayjs(o.placedAt).format("MM-DD HH:mm"),
+      }));
 
-      const allRooms = mockService.getRooms() as Room[];
-      const floorMap: Record<number, Room[]> = {};
-      allRooms.forEach((room) => {
-        const floor = room.floor;
-        if (!floorMap[floor]) {
-          floorMap[floor] = [];
-        }
-        floorMap[floor].push(room);
-      });
-      setRoomStatusMap(floorMap);
-    };
+    const scheduleRequests = await mockService.getScheduleRequests("pending");
+    const pendingSchedules = scheduleRequests.slice(0, 3).map((s) => ({
+      id: `sched-${s.id}`,
+      type: "schedule" as const,
+      title: `调班申请 - ${s.staffName}`,
+      description: `${s.targetDate} 调至 ${s.targetShiftType === "morning" ? "早班" : s.targetShiftType === "afternoon" ? "中班" : "晚班"}`,
+      priority: "medium" as const,
+      time: dayjs(s.createdAt).format("MM-DD HH:mm"),
+    }));
 
+    setPendingItems([...pendingWorkOrders, ...pendingOrders, ...pendingSchedules]);
+
+    const allRooms = mockService.getRooms() as Room[];
+    const floorMap: Record<number, Room[]> = {};
+    allRooms.forEach((room) => {
+      const floor = room.floor;
+      if (!floorMap[floor]) {
+        floorMap[floor] = [];
+      }
+      floorMap[floor].push(room);
+    });
+    setRoomStatusMap(floorMap);
+  };
+
+  const handleGranularityChange = async (value: string) => {
+    setGranularity(value);
+    await dashboardStore.setFilters({ granularity: value as 'day' | 'week' | 'month' });
+  };
+
+  useEffect(() => {
+    useDashboardStore.getState().fetchAllData();
     fetchAdditionalData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const { timeRange, granularity: storeGranularity } = dashboardStore.filters;
+    setTimeRange(timeRange || '30d');
+    if (storeGranularity) setGranularity(storeGranularity);
+    fetchAdditionalData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dashboardStore.filters.dateRange, dashboardStore.filters.area, dashboardStore.filters.granularity]);
 
   const handleTimeRangeChange = (value: string) => {
     setTimeRange(value);
@@ -215,21 +225,19 @@ export default function Dashboard() {
 
   const occupancyChartData = useMemo(() => {
     if (!trendData?.occupancyRate) return [];
-    const days = granularity === "day" ? 7 : granularity === "week" ? 30 : 90;
-    return trendData.occupancyRate.slice(-days).map((item) => ({
-      name: dayjs(item.date).format(granularity === "day" ? "MM/DD" : granularity === "week" ? "MM/DD" : "MM月"),
+    return trendData.occupancyRate.map((item) => ({
+      name: dayjs(item.date).format(granularity === "month" ? "MM月" : granularity === "week" ? "MM/DD" : "MM/DD"),
       入住率: item.value,
     }));
   }, [trendData, granularity]);
 
   const energyChartData = useMemo(() => {
     if (!trendData?.energyConsumption) return [];
-    const days = granularity === "day" ? 7 : granularity === "week" ? 30 : 90;
-    return trendData.energyConsumption.slice(-days).map((item, index) => ({
-      name: dayjs(item.date).format(granularity === "day" ? "MM/DD" : granularity === "week" ? "MM/DD" : "MM月"),
+    return trendData.energyConsumption.map((item, index) => ({
+      name: dayjs(item.date).format(granularity === "month" ? "MM月" : granularity === "week" ? "MM/DD" : "MM/DD"),
       电: item.value,
-      水: Math.floor(item.value * 0.4 + Math.random() * 100),
-      气: Math.floor(item.value * 0.25 + Math.random() * 60),
+      水: Math.floor(item.value * 0.4) + (index % 5) * 20,
+      气: Math.floor(item.value * 0.25) + (index % 3) * 15,
     }));
   }, [trendData, granularity]);
 
@@ -244,23 +252,13 @@ export default function Dashboard() {
   }, []);
 
   const diningBarData = useMemo(() => {
-    const days = granularity === "day" ? 7 : granularity === "week" ? 4 : 12;
-    const data = [];
-    const labels = granularity === "day"
-      ? Array.from({ length: days }, (_, i) => dayjs().subtract(days - 1 - i, "day").format("MM/DD"))
-      : granularity === "week"
-        ? Array.from({ length: days }, (_, i) => `第${i + 1}周`)
-        : Array.from({ length: days }, (_, i) => `${i + 1}月`);
-
-    for (let i = 0; i < days; i++) {
-      data.push({
-        name: labels[i],
-        餐饮收入: Math.floor(20000 + Math.random() * 30000),
-        客房服务: Math.floor(5000 + Math.random() * 10000),
-      });
-    }
-    return data;
-  }, [granularity]);
+    if (!trendData?.revenue || trendData.revenue.length === 0) return [];
+    return trendData.revenue.map((item) => ({
+      name: dayjs(item.date).format(granularity === "month" ? "MM月" : granularity === "week" ? "MM/DD" : "MM/DD"),
+      餐饮收入: Math.round(item.value * 0.6),
+      客房服务: Math.round(item.value * 0.25),
+    }));
+  }, [trendData, granularity]);
 
   const getPriorityBadge = (priority: string) => {
     const map: Record<string, { variant: "danger" | "warning" | "gold" | "info"; label: string }> = {
@@ -298,7 +296,7 @@ export default function Dashboard() {
   };
 
   return (
-    <AppLayout role={user?.role || "admin"} title="运营数据大屏">
+    <>
       <div className="space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
@@ -362,7 +360,7 @@ export default function Dashboard() {
               <Select
                 size="sm"
                 value={granularity}
-                onChange={(e) => setGranularity(e.target.value)}
+                onChange={(e) => handleGranularityChange(e.target.value)}
                 options={granularityOptions.map((opt) => ({
                   ...opt,
                   icon: opt.value === granularity ? <Clock className="w-4 h-4" /> : undefined,
@@ -705,6 +703,6 @@ export default function Dashboard() {
           </div>
         </div>
       </Modal>
-    </AppLayout>
+    </>
   );
 }

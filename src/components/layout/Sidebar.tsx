@@ -5,6 +5,7 @@ import {
   BedDouble,
   Users,
   Calendar,
+  CalendarCheck,
   CreditCard,
   Settings,
   Bell,
@@ -46,6 +47,12 @@ const menuItems: MenuItem[] = [
     label: "客房管理",
     path: "/rooms",
     roles: ["admin", "manager", "reception", "staff"],
+  },
+  {
+    icon: CalendarCheck,
+    label: "客房预订",
+    path: "/rooms/booking",
+    roles: ["admin", "manager", "reception", "staff", "guest"],
   },
   {
     icon: Building,
@@ -94,60 +101,6 @@ const menuItems: MenuItem[] = [
     label: "能耗监控",
     path: "/energy",
     roles: ["admin", "manager"],
-  },
-  {
-    icon: Users,
-    label: "宾客管理",
-    path: "/guests",
-    roles: ["admin", "manager", "reception"],
-  },
-  {
-    icon: CreditCard,
-    label: "财务管理",
-    path: "/finance",
-    roles: ["admin", "manager"],
-  },
-  {
-    icon: BarChart3,
-    label: "数据报表",
-    path: "/reports",
-    roles: ["admin", "manager"],
-  },
-  {
-    icon: Car,
-    label: "停车管理",
-    path: "/parking",
-    roles: ["admin", "manager", "staff"],
-  },
-  {
-    icon: ConciergeBell,
-    label: "礼宾服务",
-    path: "/concierge",
-    roles: ["admin", "manager", "staff"],
-  },
-  {
-    icon: FileText,
-    label: "日志记录",
-    path: "/logs",
-    roles: ["admin", "manager"],
-  },
-  {
-    icon: Key,
-    label: "我的预订",
-    path: "/my-bookings",
-    roles: ["guest"],
-  },
-  {
-    icon: Bell,
-    label: "服务请求",
-    path: "/services",
-    roles: ["guest"],
-  },
-  {
-    icon: Settings,
-    label: "系统设置",
-    path: "/settings",
-    roles: ["admin"],
   },
 ];
 

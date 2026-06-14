@@ -28,11 +28,11 @@ interface DashboardState {
   fetchRealtimeStatus: () => Promise<void>;
   fetchMonthlyReport: (month: string) => Promise<void>;
   fetchAllData: () => Promise<void>;
-  setFilters: (filters: Partial<DashboardFilters>) => void;
+  setFilters: (filters: Partial<DashboardFilters>) => Promise<void>;
   exportMonthlyReport: (format: 'pdf' | 'excel' | 'csv') => Promise<void>;
   setAutoRefresh: (enabled: boolean, intervalMs?: number) => void;
   clearError: () => void;
-  resetFilters: () => void;
+  resetFilters: () => Promise<void>;
 }
 
 const defaultFilters: DashboardFilters = {
@@ -59,7 +59,11 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
   fetchKPIData: async () => {
     set({ isLoading: true, error: null });
     try {
-      const data = await mockService.getKPIData();
+      const { filters } = get();
+      const data = await mockService.getKPIData({
+        dateRange: filters.dateRange,
+        area: filters.area,
+      });
       set({ kpiData: data, lastUpdated: new Date(), isLoading: false });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '获取KPI数据失败';
@@ -70,9 +74,12 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
   fetchTrendData: async () => {
     set({ isLoading: true, error: null });
     try {
-      const { timeRange } = get().filters;
-      const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 90;
-      const data = await mockService.getTrendData(days);
+      const { filters } = get();
+      const data = await mockService.getTrendData({
+        dateRange: filters.dateRange,
+        area: filters.area,
+        granularity: filters.granularity || 'day',
+      });
       set({ trendData: data, lastUpdated: new Date(), isLoading: false });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '获取趋势数据失败';
@@ -101,15 +108,20 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
   },
 
   fetchAllData: async () => {
-    const { isLoading } = get();
+    const { isLoading, filters } = get();
     if (isLoading) return;
     set({ isLoading: true, error: null });
     try {
-      const { timeRange } = get().filters;
-      const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 90;
       const [kpi, trend, realtime] = await Promise.all([
-        mockService.getKPIData(),
-        mockService.getTrendData(days),
+        mockService.getKPIData({
+          dateRange: filters.dateRange,
+          area: filters.area,
+        }),
+        mockService.getTrendData({
+          dateRange: filters.dateRange,
+          area: filters.area,
+          granularity: filters.granularity || 'day',
+        }),
         mockService.getRealtimeStatus(),
       ]);
       set({
@@ -125,14 +137,24 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     }
   },
 
-  setFilters: (filters: Partial<DashboardFilters>) => {
-    set(state => ({
-      filters: { ...state.filters, ...filters },
-    }));
-    
-    if (filters.timeRange) {
-      get().fetchTrendData();
+  setFilters: async (filters: Partial<DashboardFilters>) => {
+    let newDateRange = filters.dateRange;
+    if (filters.timeRange && !filters.dateRange) {
+      const end = new Date();
+      const start = new Date();
+      if (filters.timeRange === '7d') start.setDate(end.getDate() - 6);
+      else if (filters.timeRange === '30d') start.setDate(end.getDate() - 29);
+      else start.setDate(end.getDate() - 89);
+      newDateRange = { start, end };
     }
+    set(state => ({
+      filters: {
+        ...state.filters,
+        ...filters,
+        ...(newDateRange ? { dateRange: newDateRange } : {}),
+      },
+    }));
+    await get().fetchAllData();
   },
 
   exportMonthlyReport: async (format: 'pdf' | 'excel' | 'csv') => {
@@ -194,9 +216,9 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     set({ error: null });
   },
 
-  resetFilters: () => {
+  resetFilters: async () => {
     set({ filters: defaultFilters });
-    get().fetchTrendData();
+    await get().fetchAllData();
   },
 }));
 

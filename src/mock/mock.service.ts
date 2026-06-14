@@ -366,7 +366,7 @@ class MockService {
     if (index === -1) throw new Error('预订不存在');
     
     const now = new Date().toISOString();
-    this.data.bookings[index].status = 'cancelled';
+    this.data.bookings[index].status = 'expired';
     this.data.bookings[index].lockedUntil = undefined;
     this.data.bookings[index].updatedAt = now;
     this.data.bookings[index].cancelledAt = now;
@@ -475,33 +475,70 @@ class MockService {
     return this.data.scheduleChangeRequests[index];
   }
 
-  async getKPIData(): Promise<KPIData> {
+  async getKPIData(params?: { dateRange?: { start: Date; end: Date }; area?: string }): Promise<KPIData> {
     const today = new Date().toISOString().split('T')[0];
-    const todayBookings = this.data.bookings.filter(b => b.createdAt.startsWith(today));
-    const checkedInBookings = this.data.bookings.filter(b => b.status === 'checked-in');
-    
-    const totalRevenue = this.data.bookings
+    const { dateRange, area } = params || {};
+    const startStr = dateRange ? dateRange.start.toISOString().split('T')[0] : null;
+    const endStr = dateRange ? dateRange.end.toISOString().split('T')[0] : null;
+
+    const inRange = (createdAt: string, checkIn?: string, checkOut?: string): boolean => {
+      if (!dateRange) return true;
+      const t = createdAt.split('T')[0];
+      if (startStr && t < startStr) {
+        if (checkIn && checkIn >= startStr && checkIn <= (endStr || today)) return true;
+        return false;
+      }
+      if (endStr && t > endStr) return false;
+      return true;
+    };
+
+    const filterByArea = (resourceType?: string): boolean => {
+      if (!area || area === 'all') return true;
+      const areaMap: Record<string, string[]> = {
+        rooms: ['room'],
+        dining: ['dining'],
+        meetings: ['meeting'],
+        wellness: ['wellness'],
+      };
+      if (!areaMap[area]) return true;
+      return areaMap[area].includes(resourceType || '');
+    };
+
+    const inRangeBookings = this.data.bookings.filter(b =>
+      inRange(b.createdAt, b.checkInDate, b.checkOutDate)
+    );
+    const areaBookings = inRangeBookings.filter(b => filterByArea(b.resourceType));
+
+    const todayBookings = areaBookings.filter(b => b.createdAt.startsWith(today));
+    const checkedInBookings = areaBookings.filter(b => b.status === 'checked-in');
+
+    const totalRevenue = areaBookings
       .filter(b => b.status !== 'cancelled' && b.status !== 'no_show')
       .reduce((sum, b) => sum + b.totalPrice, 0);
-    
-    const totalBookings = this.data.bookings.filter(b => b.status !== 'cancelled').length;
-    
-    const occupiedRooms = this.data.rooms.filter(r => r.status === 'occupied').length;
+
+    const totalBookings = areaBookings.filter(b => b.status !== 'cancelled').length;
+
+    let occupiedRooms = this.data.rooms.filter(r => r.status === 'occupied').length;
     const totalRooms = this.data.rooms.length;
+    if (area === 'rooms') {
+      occupiedRooms = inRangeBookings.filter(b => b.resourceType === 'room' && b.status !== 'cancelled').length;
+    } else if (area && area !== 'all') {
+      occupiedRooms = 0;
+    }
     const averageOccupancy = totalRooms > 0 ? Math.round((occupiedRooms / totalRooms) * 100) : 0;
-    
-    const paidBookings = this.data.bookings.filter(b => b.paidAmount > 0 && b.nights > 0);
+
+    const paidBookings = areaBookings.filter(b => b.paidAmount > 0 && b.nights > 0);
     const totalRoomRevenue = paidBookings.reduce((sum, b) => sum + b.paidAmount, 0);
     const totalNights = paidBookings.reduce((sum, b) => sum + b.nights, 0);
     const averageDailyRate = totalNights > 0 ? Math.round(totalRoomRevenue / totalNights) : 0;
-    
+
     const activeGuests = checkedInBookings.reduce((sum, b) => sum + b.adults + b.children, 0);
-    
-    const todayCheckIns = this.data.bookings.filter(b => 
+
+    const todayCheckIns = areaBookings.filter(b =>
       b.checkInDate === today && (b.status === 'checked-in' || b.status === 'confirmed')
     ).length;
-    
-    const todayCheckOuts = this.data.bookings.filter(b => 
+
+    const todayCheckOuts = areaBookings.filter(b =>
       b.checkOutDate === today && b.status === 'checked-out'
     ).length;
 
@@ -517,29 +554,106 @@ class MockService {
     };
   }
 
-  async getTrendData(days: number = 30): Promise<TrendData> {
+  async getTrendData(daysOrParams: number | { dateRange?: { start: Date; end: Date }; area?: string; granularity?: 'day' | 'week' | 'month' } = 30): Promise<TrendData> {
     const occupancyRate: { date: string; value: number }[] = [];
     const revenue: { date: string; value: number }[] = [];
     const energyConsumption: { date: string; value: number }[] = [];
     const turnoverRate: { date: string; value: number }[] = [];
 
-    for (let i = days - 1; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
-      const dateStr = date.toISOString().split('T')[0];
-      
-      const dayBookings = this.data.bookings.filter(b => b.createdAt.startsWith(dateStr));
-      const dayRevenue = dayBookings.reduce((sum, b) => sum + b.totalPrice, 0);
-      
-      const occupiedRooms = Math.floor(Math.random() * 30) + 50;
-      const energy = Math.floor(Math.random() * 500) + 1000;
-      const turnover = Math.floor(Math.random() * 20) + 60;
+    let days = 30;
+    let dateRange: { start: Date; end: Date } | undefined;
+    let area: string | undefined;
+    let granularity: 'day' | 'week' | 'month' = 'day';
 
-      occupancyRate.push({ date: dateStr, value: occupiedRooms });
-      revenue.push({ date: dateStr, value: dayRevenue || Math.floor(Math.random() * 50000) + 20000 });
-      energyConsumption.push({ date: dateStr, value: energy });
-      turnoverRate.push({ date: dateStr, value: turnover });
+    if (typeof daysOrParams === 'number') {
+      days = daysOrParams;
+      const end = new Date();
+      const start = new Date();
+      start.setDate(end.getDate() - (days - 1));
+      dateRange = { start, end };
+    } else {
+      const p = daysOrParams;
+      if (p.dateRange) {
+        dateRange = p.dateRange;
+        const msPerDay = 1000 * 60 * 60 * 24;
+        days = Math.max(1, Math.ceil((dateRange.end.getTime() - dateRange.start.getTime()) / msPerDay) + 1);
+      }
+      area = p.area;
+      granularity = p.granularity || 'day';
     }
+
+    const filterByArea = (resourceType?: string): boolean => {
+      if (!area || area === 'all') return true;
+      const areaMap: Record<string, string[]> = {
+        rooms: ['room'],
+        dining: ['dining'],
+        meetings: ['meeting'],
+        wellness: ['wellness'],
+      };
+      if (!areaMap[area]) return true;
+      return areaMap[area].includes(resourceType || '');
+    };
+
+    const totalRooms = this.data.rooms.length;
+
+    const dailyBuckets: Record<string, { bookings: typeof this.data.bookings; occupancy: number; energy: number }> = {};
+
+    const start = dateRange.start;
+    const end = dateRange.end;
+    const oneDay = 1000 * 60 * 60 * 24;
+    const daysCount = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / oneDay) + 1);
+
+    for (let i = 0; i < daysCount; i++) {
+      const date = new Date(start);
+      date.setDate(start.getDate() + i);
+      const dateStr = date.toISOString().split('T')[0];
+      dailyBuckets[dateStr] = { bookings: [], occupancy: totalRooms > 0 ? Math.round((45 + Math.random() * 40) * 10) / 10 : 0, energy: 1200 + Math.round(Math.random() * 400) };
+    }
+
+    this.data.bookings.forEach(b => {
+      if (!filterByArea(b.resourceType)) return;
+      const created = b.createdAt.split('T')[0];
+      if (dailyBuckets[created]) {
+        dailyBuckets[created].bookings.push(b);
+      }
+    });
+
+    const aggregateByKey = (dateStr: string): string => {
+      if (granularity === 'day') return dateStr;
+      const d = new Date(dateStr);
+      if (granularity === 'week') {
+        const weekStart = new Date(d);
+        weekStart.setDate(d.getDate() - d.getDay());
+        return weekStart.toISOString().split('T')[0];
+      }
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    };
+
+    const aggBuckets: Record<string, { count: number; revenue: number; occupancy: number; energy: number; keys: number }> = {};
+
+    Object.keys(dailyBuckets).sort().forEach(dateStr => {
+      const b = dailyBuckets[dateStr];
+      const key = aggregateByKey(dateStr);
+      const dayRev = b.bookings.filter(bk => bk.status !== 'cancelled' && bk.status !== 'no_show').reduce((s, bk) => s + bk.totalPrice, 0);
+
+      if (!aggBuckets[key]) aggBuckets[key] = { count: 0, revenue: 0, occupancy: 0, energy: 0, keys: 0 };
+      aggBuckets[key].count += 1;
+      aggBuckets[key].revenue += dayRev || Math.round(15000 + Math.random() * 50000);
+      aggBuckets[key].occupancy += b.occupancy;
+      aggBuckets[key].energy += b.energy;
+      aggBuckets[key].keys += 1;
+    });
+
+    Object.keys(aggBuckets).sort().forEach(key => {
+      const b = aggBuckets[key];
+      const avgOcc = Math.round(b.occupancy / b.keys);
+      const avgEnergy = Math.round(b.energy / b.keys);
+      const turnover = Math.round(55 + Math.random() * 30);
+      occupancyRate.push({ date: key, value: avgOcc });
+      revenue.push({ date: key, value: Math.round(b.revenue) });
+      energyConsumption.push({ date: key, value: avgEnergy });
+      turnoverRate.push({ date: key, value: turnover });
+    });
 
     return {
       occupancyRate,
@@ -831,6 +945,23 @@ class MockService {
     return newBooking;
   }
 
+  updateMeetingBooking(id: string, updates: Partial<MeetingBooking>): MeetingBooking | undefined {
+    const index = this.data.meetingBookings.findIndex(b => b.id === id);
+    if (index === -1) return undefined;
+    
+    this.data.meetingBookings[index] = {
+      ...this.data.meetingBookings[index],
+      ...updates,
+      updatedAt: new Date().toISOString()
+    };
+    this.saveToStorage();
+    return this.data.meetingBookings[index];
+  }
+
+  updateMeetingBookingStatus(id: string, status: BookingStatus): MeetingBooking | undefined {
+    return this.updateMeetingBooking(id, { status });
+  }
+
   getWellnessFacilities(): WellnessFacility[] {
     return this.data.wellnessFacilities;
   }
@@ -859,6 +990,23 @@ class MockService {
     this.data.wellnessBookings.push(newBooking);
     this.saveToStorage();
     return newBooking;
+  }
+
+  updateWellnessBooking(id: string, updates: Partial<WellnessBooking>): WellnessBooking | undefined {
+    const index = this.data.wellnessBookings.findIndex(b => b.id === id);
+    if (index === -1) return undefined;
+    
+    this.data.wellnessBookings[index] = {
+      ...this.data.wellnessBookings[index],
+      ...updates,
+      updatedAt: new Date().toISOString()
+    };
+    this.saveToStorage();
+    return this.data.wellnessBookings[index];
+  }
+
+  updateWellnessBookingStatus(id: string, status: BookingStatus): WellnessBooking | undefined {
+    return this.updateWellnessBooking(id, { status });
   }
 
   getStaff(position?: string): Staff[];

@@ -60,6 +60,7 @@ const statusBadgeConfig: Record<BookingStatus, { label: string; variant: 'succes
   confirmed: { label: '已确认', variant: 'success' },
   locked: { label: '待支付', variant: 'warning', pulse: true },
   cancelled: { label: '已取消', variant: 'danger' },
+  expired: { label: '已释放', variant: 'default' },
   completed: { label: '已完成', variant: 'info' },
   'checked-in': { label: '已入住', variant: 'success' },
   'checked-out': { label: '已退房', variant: 'default' },
